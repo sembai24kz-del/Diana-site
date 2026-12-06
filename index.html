@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диана AI — Голосовой помощник</title>
+<meta name="description" content="Диана AI — голосовой помощник для Android: работает без интернета на русском и казахском языках.">
+<meta name="theme-color" content="#06070d">
+<style>
+:root{
+  --bg:#06070d;--text:#f4f5fb;--muted:#a3a7bd;--accent:#7c3aed;--accent2:#5b21b6;--accent-soft:#a78bfa;
+  --glass:rgba(18,19,34,.55);--line:rgba(255,255,255,.08);--r:22px;
+  --grad:linear-gradient(135deg,#7c3aed,#5b21b6);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+
+/* Фон: световые волны */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+.bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.bg i:nth-child(1){width:60vw;height:60vw;right:-15vw;top:-20vw;background:radial-gradient(circle,#6d28d9 0,transparent 65%);animation:float 16s ease-in-out infinite}
+.bg i:nth-child(2){width:55vw;height:40vw;right:-10vw;bottom:-12vw;background:radial-gradient(circle,#4f46e5 0,transparent 65%);animation:float 20s ease-in-out infinite reverse}
+.bg i:nth-child(3){width:40vw;height:40vw;left:-15vw;top:40vh;background:radial-gradient(circle,#1d4ed8 0,transparent 65%);opacity:.3;animation:float 24s ease-in-out infinite}
+@keyframes float{50%{transform:translate(-3vw,3vh) scale(1.08)}}
+
+.wrap{width:min(1200px,92%);margin-inline:auto}
+section{padding:70px 0}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.hl{color:#9b5cf6;background:linear-gradient(135deg,#a78bfa,#7c3aed);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* Кнопки */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 30px;border-radius:999px;font-weight:600;transition:transform .2s,box-shadow .2s}
+.btn svg{width:20px;height:20px}
+.btn-main{background:var(--grad);box-shadow:0 8px 30px rgba(124,58,237,.45)}
+.btn-main:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(124,58,237,.65)}
+.btn-sm{padding:11px 22px;font-size:.95rem}
+.btn-ghost{padding:0;gap:14px;font-weight:500}
+.btn-ghost .play{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:.2s}
+.btn-ghost:hover .play{background:rgba(124,58,237,.3)}
+
+/* Навбар */
+header{position:fixed;top:14px;left:0;right:0;z-index:50}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px 12px 28px;border-radius:999px;position:relative}
+.logo{display:flex;align-items:center;gap:12px;font-size:1.5rem;font-weight:700}
+.eq{display:flex;align-items:center;gap:3px;height:30px}
+.eq b{width:4px;border-radius:3px;background:linear-gradient(#a78bfa,#7c3aed);animation:eq 1.2s ease-in-out infinite}
+.eq b:nth-child(1){height:10px}.eq b:nth-child(2){height:20px;animation-delay:.1s}.eq b:nth-child(3){height:30px;animation-delay:.2s}.eq b:nth-child(4){height:18px;animation-delay:.3s}.eq b:nth-child(5){height:26px;animation-delay:.4s}.eq b:nth-child(6){height:12px;animation-delay:.5s}
+@keyframes eq{50%{transform:scaleY(.45)}}
+.menu{display:flex;align-items:center;gap:6px}
+.menu a{padding:10px 14px;border-radius:999px;font-size:.93rem;color:#dfe1ee;transition:.2s}
+.menu a:hover{background:rgba(255,255,255,.06)}
+.menu a.active{background:rgba(124,58,237,.35);border:1px solid rgba(167,139,250,.35)}
+.nav-right{display:flex;align-items:center;gap:12px}
+.lang{display:flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.lang button{padding:7px 14px;border-radius:999px;font-size:.85rem;font-weight:600;color:var(--muted);transition:.2s}
+.lang button.on{background:var(--grad);color:#fff}
+.burger{display:none;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.burger span,.burger span::before,.burger span::after{display:block;width:18px;height:2px;background:#fff;margin:auto;position:relative;border-radius:2px}
+.burger span::before,.burger span::after{content:"";position:absolute;left:0}
+.burger span::before{top:-6px}.burger span::after{top:6px}
+
+/* Hero */
+.hero{padding-top:150px;min-height:100vh;display:flex;align-items:center}
+.hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:50px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border-radius:999px;font-size:.9rem;margin-bottom:26px}
+.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 12px #22c55e}
+h1{font-size:clamp(2.4rem,5.6vw,4.6rem);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin-bottom:24px}
+.lead{font-size:1.12rem;color:var(--muted);max-width:540px;margin-bottom:36px}
+.cta{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{padding:24px;position:relative;transition:transform .25s,border-color .25s;min-height:170px}
+.card:hover{transform:translateY(-4px);border-color:rgba(167,139,250,.4)}
+.card .ic{width:44px;height:44px;color:#8b5cf6;margin-bottom:16px}
+.card .arr{position:absolute;right:22px;top:26px;width:18px;color:#cfd2e6}
+.card h3{font-size:1.05rem;margin-bottom:8px}
+.card p{font-size:.9rem;color:var(--muted)}
+.strip{margin-top:60px;display:grid;grid-template-columns:repeat(4,1fr);padding:22px 10px}
+.strip div{display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 14px;font-size:.95rem;border-right:1px solid var(--line);text-align:left}
+.strip div:last-child{border:0}
+.strip svg{width:34px;height:34px;color:#8b5cf6;flex:none}
+
+/* Заголовки секций */
+.sec-head{text-align:center;max-width:720px;margin:0 auto 48px}
+.sec-head h2{font-size:clamp(1.8rem,3.6vw,2.8rem);line-height:1.15;margin-bottom:14px;letter-spacing:-.01em}
+.sec-head p{color:var(--muted)}
+.tag{display:inline-block;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-soft);margin-bottom:12px}
+
+/* Шаги установки */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:22px}
+.step{padding:28px;display:flex;flex-direction:column;gap:14px}
+.step .top{display:flex;align-items:center;gap:16px}
+.num{width:46px;height:46px;border-radius:14px;background:var(--grad);display:grid;place-items:center;font-weight:800;font-size:1.2rem;flex:none;box-shadow:0 6px 20px rgba(124,58,237,.4)}
+.step h3{font-size:1.1rem;line-height:1.3}
+.step p{color:var(--muted);font-size:.95rem}
+.step.wide{grid-column:1/-1}
+.shot{position:relative;border-radius:16px;overflow:hidden;border:1px dashed rgba(167,139,250,.3);background:rgba(255,255,255,.03);display:grid;place-items:center;margin-top:auto;max-width:100%}
+.shot img{display:block;width:100%;max-width:100%;height:auto;object-fit:contain}
+.shot.missing{aspect-ratio:16/10}
+.shot.missing img{display:none}
+.shot .ph{display:none;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:.82rem;text-align:center;padding:10px}
+.shot.missing .ph{display:flex}
+.shot .ph svg{width:30px;height:30px;color:#8b5cf6}
+.shot .ph code{font-size:.75rem;color:#c4b5fd}
+.shot.phone{border-radius:26px;border-style:solid;border-width:3px;border-color:rgba(255,255,255,.14);margin:0}
+.shot.phone.missing{aspect-ratio:9/19.5}
+
+/* Инструкция по приложению */
+.tabs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:32px}
+.tab{padding:12px 22px;border-radius:999px;background:var(--glass);border:1px solid var(--line);color:var(--muted);font-weight:600;font-size:.93rem;transition:.2s}
+.tab:hover{color:#fff}
+.tab.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 22px rgba(124,58,237,.4)}
+.panel{display:none;grid-template-columns:1.4fr 1fr;gap:28px;align-items:start}
+.panel.on{display:grid;animation:fade .4s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.items{display:grid;gap:14px}
+.item{padding:20px 24px}
+.item h4{font-size:1.02rem;margin-bottom:6px;color:#fff;display:flex;gap:10px;align-items:baseline}
+.item h4::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;transform:translateY(-1px);box-shadow:0 0 10px var(--accent)}
+.item p{color:var(--muted);font-size:.93rem}
+.phones{display:flex;gap:16px;justify-content:center;align-items:flex-start}
+.phones .shot{width:min(190px,44%)}
+
+/* Команды */
+.cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.cmd{padding:20px 22px}
+.cmd small{display:block;color:var(--accent-soft);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.cmd q{display:block;font-size:1rem;margin-bottom:6px;quotes:"«" "»"}
+.cmd q+q{color:var(--muted);font-size:.92rem;margin-bottom:0}
+.cmd .l{display:inline-block;font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(124,58,237,.3);margin-right:8px;vertical-align:1px}
+
+/* FAQ */
+.faq{max-width:820px;margin:auto;display:grid;gap:12px}
+details{padding:0 24px}
+summary{list-style:none;cursor:pointer;padding:20px 0;font-weight:600;display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.6rem;color:var(--accent-soft);transition:.2s;line-height:1}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--muted);padding-bottom:20px}
+
+/* Футер */
+.final{text-align:center;padding:60px 24px;margin-bottom:50px;background:linear-gradient(135deg,rgba(124,58,237,.25),rgba(18,19,34,.6))}
+.final h2{font-size:clamp(1.6rem,3.2vw,2.4rem);margin-bottom:12px}
+.final p{color:var(--muted);margin-bottom:28px}
+footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer .logo{font-size:1.2rem;color:var(--text)}
+
+
+/* Активация и покупка ключа */
+.act-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:start}
+.act-info{display:grid;gap:18px}
+.trial{padding:26px 28px;display:flex;gap:18px;align-items:flex-start;background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(18,19,34,.55))}
+.trial svg{width:38px;height:38px;color:#a78bfa;flex:none}
+.trial p{color:#dfe1ee;font-size:1rem}
+.act-steps{list-style:none;display:grid;gap:14px;counter-reset:a}
+.act-steps li{padding:18px 22px 18px 74px;position:relative;color:var(--muted);font-size:.95rem;counter-increment:a}
+.act-steps li::before{content:counter(a);position:absolute;left:20px;top:16px;width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:800;color:#fff;box-shadow:0 6px 20px rgba(124,58,237,.4)}
+.act-shot{display:flex;justify-content:center}
+.act-img{display:block;width:100%;max-width:320px;height:auto;object-fit:contain;border-radius:26px;border:3px solid rgba(255,255,255,.14)}
+.buy{margin-top:28px;padding:34px;display:flex;gap:28px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,rgba(124,58,237,.25),rgba(18,19,34,.6))}
+.buy h3{font-size:1.4rem;margin-bottom:8px}
+.buy p{color:var(--muted);max-width:480px}
+.contact{display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+.numrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.phone-num{font-size:1.35rem;font-weight:700;letter-spacing:.02em}
+.btn-copy{padding:10px 20px;border-radius:999px;border:1px solid rgba(167,139,250,.4);background:rgba(124,58,237,.15);font-weight:600;font-size:.93rem;transition:.2s}
+.btn-copy:hover{background:rgba(124,58,237,.35)}
+.btn-copy.done{background:rgba(34,197,94,.2);border-color:#22c55e}
+
+/* Адаптив */
+@media(max-width:1020px){
+  .hero-grid{grid-template-columns:1fr}
+  .panel.on{grid-template-columns:1fr}
+  .act-grid{grid-template-columns:1fr}
+  .strip{grid-template-columns:1fr 1fr;gap:10px}
+  .strip div{border:0;justify-content:flex-start}
+  .menu{position:absolute;top:calc(100% + 10px);left:0;right:0;flex-direction:column;align-items:stretch;padding:14px;border-radius:24px;background:rgba(12,13,24,.96);border:1px solid var(--line);display:none}
+  .menu.open{display:flex}
+  .menu a{text-align:center}
+  .burger{display:block}
+}
+@media(max-width:640px){
+  section{padding:50px 0}
+  .nav{padding:10px 12px 10px 18px}
+  .logo{font-size:1.2rem}
+  .nav-right .btn{display:none}
+  .cards{grid-template-columns:1fr}
+  .strip{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .hero{padding-top:120px}
+  .btn{padding:14px 24px}
+  .buy{padding:26px 20px}
+  .contact,.contact .btn{width:100%}
+  .contact .btn{justify-content:center}
+  .act-steps li{padding-left:66px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+
+<header>
+  <div class="wrap">
+    <nav class="nav glass">
+      <a href="#home" class="logo"><span class="eq"><b></b><b></b><b></b><b></b><b></b><b></b></span>Диана</a>
+      <div class="menu" id="menu">
+        <a href="#home" class="active" data-i18n="nav_home">Главная</a>
+        <a href="#features" data-i18n="nav_features">Возможности</a>
+        <a href="#guide" data-i18n="nav_guide">Инструкция по приложению</a>
+        <a href="#install" data-i18n="nav_install">Установка на Samsung</a>
+        <a href="#activation" data-i18n="nav_act">Активация</a>
+        <a href="#faq" data-i18n="nav_faq">FAQ</a>
+      </div>
+      <div class="nav-right">
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="ru" class="on">RU</button>
+          <button type="button" data-lang="kz">KZ</button>
+        </div>
+        <a class="btn btn-main btn-sm dl" href="#" data-i18n="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg><span>Скачать APK</span></a>
+        <button class="burger" id="burger" aria-label="Menu"><span></span></button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- БЛОК 1: HERO -->
+<section class="hero" id="home">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="badge glass"><span class="dot"></span><span data-i18n="badge">Офлайн • Всегда рядом</span></div>
+        <h1 data-i18n-html="h1">Диана — ваш <span class="hl">голосовой помощник</span></h1>
+        <p class="lead" data-i18n="lead">Умный помощник, который работает без интернета на русском и казахском языках, управляет телефоном, приложениями и прямыми эфирами TikTok.</p>
+        <div class="cta">
+          <a class="btn btn-main dl" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg><span data-i18n="download">Скачать APK</span></a>
+          <a class="btn btn-ghost" href="#install"><span class="play"><svg viewBox="0 0 24 24" fill="currentColor" style="width:22px"><path d="M8 5v14l11-7z"/></svg></span><span data-i18n="how_install">Как установить</span></a>
+        </div>
+      </div>
+      <div class="cards" id="features">
+        <a class="card glass" href="#guide">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+          <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 data-i18n="c1t">Голосовые команды</h3><p data-i18n="c1d">Мгновенное срабатывание в фоне без интернета.</p>
+        </a>
+        <a class="card glass" href="#guide">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
+          <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 data-i18n="c2t">Управление приложениями</h3><p data-i18n="c2d">Открывайте и закрывайте любые программы голосом.</p>
+        </a>
+        <a class="card glass" href="#guide">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+          <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 data-i18n="c3t">Автоматизация TikTok</h3><p data-i18n="c3d">Запуск эфиров, баттлы, автокликер и жесты.</p>
+        </a>
+        <a class="card glass" href="#faq">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+          <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 data-i18n="c4t">Полная конфиденциальность</h3><p data-i18n="c4d">Распознавание речи офлайн прямо на устройстве.</p>
+        </a>
+      </div>
+    </div>
+    <div class="strip glass">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c-1 3-1 5-1 5s2 0 5-1M14 4c3-1 6-1 6-1s0 3-1 6l-7 7-5-5zM9 9l-3-.5L4 10l3 1M15 15l.5 3L14 20l-1-3"/><circle cx="15" cy="9" r="1.2"/></svg><span data-i18n="s1">Лёгкая установка</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span data-i18n="s2">Работает без интернета</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span data-i18n="s3">Русский и Қазақша</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span data-i18n="s4">Работает в фоне</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- БЛОК 2: УСТАНОВКА НА SAMSUNG -->
+<section id="install">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag" data-i18n="inst_tag">Samsung • One UI</span>
+      <h2 data-i18n="inst_title">Установка на Samsung шаг за шагом</h2>
+      <p data-i18n="inst_sub">Подробная инструкция для новичков: следуйте пяти шагам — и Диана готова к работе.</p>
+    </div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<!-- БЛОК 3: ИНСТРУКЦИЯ ПО ПРИЛОЖЕНИЮ -->
+<section id="guide">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag" data-i18n="guide_tag">Руководство</span>
+      <h2 data-i18n="guide_title">Инструкция по приложению</h2>
+      <p data-i18n="guide_sub">За что отвечает каждая кнопка и настройка Дианы.</p>
+    </div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div id="panels"></div>
+  </div>
+</section>
+
+<!-- БЛОК: ПРОБНЫЙ ПЕРИОД, АКТИВАЦИЯ, ПОКУПКА КЛЮЧА -->
+<section id="activation">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag" data-ru="Пробный период" data-kz="Сынақ мерзімі">Пробный период</span>
+      <h2 data-ru="Пробный период и активация ключа" data-kz="Сынақ мерзімі және кілтті белсендіру">Пробный период и активация ключа</h2>
+      <p data-ru="Как работает платная версия и куда вводить ключ после окончания пробного периода." data-kz="Ақылы нұсқа қалай жұмыс істейді және сынақ мерзімі біткен соң кілтті қайда енгізу керек.">Как работает платная версия и куда вводить ключ после окончания пробного периода.</p>
+    </div>
+    <div class="act-grid">
+      <div class="act-info">
+        <div class="trial glass">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <p data-ru="Всем пользователям доступен бесплатный пробный период на 7 дней. После его окончания программа «Диана» становится платной, и для дальнейшей работы требуется ключ активации." data-kz="Барлық пайдаланушыларға 7 күндік тегін сынақ мерзімі қолжетімді. Ол аяқталғаннан кейін «Диана» бағдарламасы ақылы болады, әрі қарай жұмыс істеу үшін белсендіру кілті қажет.">Всем пользователям доступен бесплатный пробный период на 7 дней. После его окончания программа «Диана» становится платной, и для дальнейшей работы требуется ключ активации.</p>
+        </div>
+        <ol class="act-steps">
+          <li class="glass" data-ru="Когда пробный период закончится, при запуске откроется окно «Нужна активация»." data-kz="Сынақ мерзімі аяқталған соң, іске қосқанда «Белсендіру қажет» терезесі ашылады.">Когда пробный период закончится, при запуске откроется окно «Нужна активация».</li>
+          <li class="glass" data-ru="В блоке «Код вашего устройства» нажмите «Скопировать» — код (например, U6FM-4P8R) попадёт в буфер обмена." data-kz="«Құрылғыңыздың коды» блогында «Көшіру» батырмасын басыңыз — код (мысалы, U6FM-4P8R) буферге көшіріледі.">В блоке «Код вашего устройства» нажмите «Скопировать» — код (например, U6FM-4P8R) попадёт в буфер обмена.</li>
+          <li class="glass" data-ru="Отправьте этот код разработчику: через кнопку WhatsApp ниже или в Telegram, как указано в приложении. В ответ вы получите ключ активации." data-kz="Бұл кодты әзірлеушіге жіберіңіз: төмендегі WhatsApp батырмасы арқылы немесе қолданбада көрсетілгендей Telegram-ға. Жауап ретінде белсендіру кілтін аласыз.">Отправьте этот код разработчику: через кнопку WhatsApp ниже или в Telegram, как указано в приложении. В ответ вы получите ключ активации.</li>
+          <li class="glass" data-ru="Вставьте ключ в поле «Ключ активации» (формат XXXX-XXXX-XXXX) и нажмите «Активировать»." data-kz="Кілтті «Белсендіру кілті» өрісіне (XXXX-XXXX-XXXX пішімі) қойып, «Белсендіру» батырмасын басыңыз.">Вставьте ключ в поле «Ключ активации» (формат XXXX-XXXX-XXXX) и нажмите «Активировать».</li>
+        </ol>
+      </div>
+      <div class="act-shot">
+        <img class="act-img" src="activation.jpg" alt="Активация ключа" data-alt-ru="Активация ключа" data-alt-kz="Кілтті белсендіру" loading="lazy">
+      </div>
+    </div>
+
+    <div class="buy glass">
+      <div>
+        <h3 data-ru="Купить ключ активации" data-kz="Белсендіру кілтін сатып алу">Купить ключ активации</h3>
+        <p data-ru="Напишите в WhatsApp — ключ пришлёт разработчик. Не забудьте приложить код устройства из окна активации." data-kz="WhatsApp-қа жазыңыз — кілтті әзірлеуші жібереді. Белсендіру терезесіндегі құрылғы кодын қосуды ұмытпаңыз.">Напишите в WhatsApp — ключ пришлёт разработчик. Не забудьте приложить код устройства из окна активации.</p>
+      </div>
+      <div class="contact">
+        <a class="btn btn-main" href="https://wa.me/77757784379?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BA%D1%83%D0%BF%D0%B8%D1%82%D1%8C%20%D0%BA%D0%BB%D1%8E%D1%87%20%D0%B0%D0%BA%D1%82%D0%B8%D0%B2%D0%B0%D1%86%D0%B8%D0%B8%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC%D1%8B%20%D0%94%D0%B8%D0%B0%D0%BD%D0%B0" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 004.74 1.21c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 01-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 4.54 0 8.23 3.69 8.23 8.23 0 4.54-3.7 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg><span data-ru="Купить ключ в WhatsApp" data-kz="WhatsApp-та кілт сатып алу">Купить ключ в WhatsApp</span></a>
+        <div class="numrow">
+          <a class="phone-num" href="tel:+77757784379">+7 775 778 43 79</a>
+          <button type="button" class="btn-copy" id="copyNum"><span data-ru="Копировать номер" data-kz="Нөмірді көшіру">Копировать номер</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- БЛОК 4: КОМАНДЫ -->
+<section id="commands">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag" data-i18n="cmd_tag">Шпаргалка</span>
+      <h2 data-i18n="cmd_title">Системные команды</h2>
+      <p data-i18n="cmd_sub">Примеры фраз на русском и казахском языках. Скажите «Диана», а затем команду.</p>
+    </div>
+    <div class="cmds" id="cmds"></div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">FAQ</span>
+      <h2 data-i18n="faq_title">Частые вопросы</h2>
+    </div>
+    <div class="faq" id="faqlist"></div>
+  </div>
+</section>
+
+<!-- БЛОК 5: ФУТЕР-CTA -->
+<section style="padding-top:20px">
+  <div class="wrap">
+    <div class="final glass">
+      <h2 data-i18n="final_t">Попробуйте Диану прямо сейчас</h2>
+      <p data-i18n="final_d">Скачайте файл, установите за пару минут и управляйте телефоном голосом.</p>
+      <a class="btn btn-main dl" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg><span data-i18n="final_btn">Скачать Diana.apk</span></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="#home" class="logo"><span class="eq" style="height:22px"><b></b><b></b><b></b><b></b><b></b><b></b></span>Диана AI</a>
+    <span data-i18n="foot">Создано с заботой • Работает на Android</span>
+    <span>© <span id="year">2026</span> Diana AI</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var APK="https://drive.google.com/uc?export=download&id=1Z3xCY1F6qrVWelT6Ad0WEkOhSnet8-6P";
+
+  /* ---------- Статические переводы ---------- */
+  var T={
+  ru:{
+    nav_home:"Главная",nav_features:"Возможности",nav_guide:"Инструкция по приложению",nav_install:"Установка на Samsung",nav_act:"Активация",nav_faq:"FAQ",
+    download:"Скачать APK",how_install:"Как установить",
+    badge:"Офлайн • Всегда рядом",
+    h1:'Диана — ваш <span class="hl">голосовой помощник</span>',
+    lead:"Умный помощник, который работает без интернета на русском и казахском языках, управляет телефоном, приложениями и прямыми эфирами TikTok.",
+    c1t:"Голосовые команды",c1d:"Мгновенное срабатывание в фоне без интернета.",
+    c2t:"Управление приложениями",c2d:"Открывайте и закрывайте любые программы голосом.",
+    c3t:"Автоматизация TikTok",c3d:"Запуск эфиров, баттлы, автокликер и жесты.",
+    c4t:"Полная конфиденциальность",c4d:"Распознавание речи офлайн прямо на устройстве.",
+    s1:"Лёгкая установка",s2:"Работает без интернета",s3:"Русский и Қазақша",s4:"Работает в фоне",
+    inst_tag:"Samsung • One UI",inst_title:"Установка на Samsung шаг за шагом",
+    inst_sub:"Подробная инструкция для новичков: следуйте пяти шагам — и Диана готова к работе.",
+    step:"Шаг",shot_here:"Здесь будет скриншот",
+    guide_tag:"Руководство",guide_title:"Инструкция по приложению",guide_sub:"За что отвечает каждая кнопка и настройка Дианы.",
+    cmd_tag:"Шпаргалка",cmd_title:"Системные команды",cmd_sub:"Примеры фраз на русском и казахском языках. Скажите «Диана», а затем команду.",
+    faq_title:"Частые вопросы",
+    final_t:"Попробуйте Диану прямо сейчас",final_d:"Скачайте файл, установите за пару минут и управляйте телефоном голосом.",final_btn:"Скачать Diana.apk",
+    foot:"Создано с заботой • Работает на Android",
+    title:"Диана AI — Голосовой помощник"
+  },
+  kz:{
+    nav_home:"Басты бет",nav_features:"Мүмкіндіктер",nav_guide:"Қолданба нұсқаулығы",nav_install:"Samsung-қа орнату",nav_act:"Белсендіру",nav_faq:"FAQ",
+    download:"APK жүктеу",how_install:"Қалай орнатуға болады",
+    badge:"Офлайн • Әрқашан жаныңызда",
+    h1:'Диана — сіздің <span class="hl">дауыстық көмекшіңіз</span>',
+    lead:"Интернетсіз орыс және қазақ тілдерінде жұмыс істейтін, телефонды, қолданбаларды және TikTok тікелей эфирлерін басқаратын ақылды көмекші.",
+    c1t:"Дауыстық командалар",c1d:"Интернетсіз, фонда лезде іске қосылады.",
+    c2t:"Қолданбаларды басқару",c2d:"Кез келген бағдарламаны дауыспен ашып, жабыңыз.",
+    c3t:"TikTok автоматтандыру",c3d:"Эфирді іске қосу, баттлдар, автокликер және қимылдар.",
+    c4t:"Толық құпиялылық",c4d:"Сөйлеуді тану офлайн, құрылғының өзінде жүреді.",
+    s1:"Оңай орнату",s2:"Интернетсіз жұмыс істейді",s3:"Орыс және Қазақша",s4:"Фонда жұмыс істейді",
+    inst_tag:"Samsung • One UI",inst_title:"Samsung-қа қадам-қадаммен орнату",
+    inst_sub:"Жаңадан бастаушыларға арналған толық нұсқаулық: бес қадамды орындаңыз — Диана жұмысқа дайын.",
+    step:"Қадам",shot_here:"Мұнда скриншот болады",
+    guide_tag:"Нұсқаулық",guide_title:"Қолданба нұсқаулығы",guide_sub:"Диананың әр батырмасы мен параметрі не үшін керек.",
+    cmd_tag:"Жылдам анықтама",cmd_title:"Жүйелік командалар",cmd_sub:"Орыс және қазақ тіліндегі фразалар үлгісі. Алдымен «Диана» деңіз, сосын команданы айтыңыз.",
+    faq_title:"Жиі қойылатын сұрақтар",
+    final_t:"Дианаңы дәл қазір байқап көріңіз",final_d:"Файлды жүктеп алыңыз, бірнеше минутта орнатыңыз және телефонды дауыспен басқарыңыз.",final_btn:"Diana.apk жүктеу",
+    foot:"Қамқорлықпен жасалған • Android-та жұмыс істейді",
+    title:"Диана AI — Дауыстық көмекші"
+  }};
+
+  /* ---------- Шаги установки ---------- */
+  var STEPS=[
+   {ru:["Скачивание файла","Нажмите «Скачать APK» и дождитесь загрузки файла Diana.apk."],
+    kz:["Файлды жүктеу","«APK жүктеу» батырмасын басып, Diana.apk файлы жүктелгенше күтіңіз."]},
+   {ru:["Отключение «Автоблокировки» на Samsung (One UI 6 и новее)","Откройте «Настройки» телефона → «Безопасность и конфиденциальность» → «Автоблокировка» (Auto Blocker) и переведите тумблер в положение «Выкл.» (иначе Samsung заблокирует установку APK)."],
+    kz:["Samsung-тағы «Автобұғаттауды» өшіру (One UI 6 және жаңарақ)","Телефонның «Параметрлер» → «Қауіпсіздік және құпиялылық» → «Автобұғаттау» (Auto Blocker) бөліміне кіріп, қосқышты «Өшірулі» күйіне қойыңыз (әйтпесе Samsung APK орнатуды бұғаттайды)."]},
+   {ru:["Временное отключение Google Play Защиты","Откройте Play Маркет → нажмите на иконку профиля справа сверху → «Play Защита» → значок шестерёнки → отключите «Сканировать приложения с помощью Play Защиты» (чтобы система не ругалась при установке; после установки можно включить обратно)."],
+    kz:["Google Play қорғанысын уақытша өшіру","Play Маркетті ашыңыз → жоғарғы оң жақтағы профиль белгішесін басыңыз → «Play қорғанысы» → тісті доңғалақ белгішесі → «Қолданбаларды Play қорғанысымен сканерлеу» опциясын өшіріңіз (орнату кезінде жүйе ескертпеуі үшін; орнатқаннан кейін қайта қосуға болады)."]},
+   {ru:["Разрешение для неизвестных источников и установка","Откройте «Мои файлы» → «Загрузки» → нажмите на Diana.apk. Если появится предупреждение безопасности, нажмите «Настройки» и включите «Разрешить установку из этого источника», затем вернитесь и нажмите «Установить»."],
+    kz:["Белгісіз көздерге рұқсат беру және орнату","«Менің файлдарым» → «Жүктеулер» → Diana.apk файлын басыңыз. Қауіпсіздік туралы ескерту шықса, «Параметрлер» батырмасын басып, «Осы көзден орнатуға рұқсат беру» опциясын қосыңыз, содан кейін артқа қайтып, «Орнату» батырмасын басыңыз."]},
+   {ru:["Выдача разрешений при первом запуске","Откройте Диану и разрешите доступ к микрофону, «Поверх других окон» (для плавающей кнопки) и включите службу «Диана» в разделе «Специальные возможности» (для голосовых нажатий и свайпов)."],
+    kz:["Алғашқы іске қосуда рұқсат беру","Дианаңы ашып, микрофонға және «Басқа терезелердің үстінен» (қалқымалы батырма үшін) рұқсат беріңіз, сондай-ақ «Арнайы мүмкіндіктер» бөлімінде «Диана» қызметін қосыңыз (дауыспен басу және сырғыту үшін)."]}
+  ];
+
+  /* ---------- Инструкция по приложению ---------- */
+  var GUIDE=[
+   {id:"main",tab:{ru:"Главный экран и меню",kz:"Басты экран және мәзір"},shots:["screen_main","screen_menu"],items:[
+    {ru:["Эквалайзер / статус в центре","Показывает «Слушаю…» или «Пауза». Нажатие запускает прослушивание или ставит его на паузу."],
+     kz:["Орталықтағы эквалайзер / күй","«Тыңдап тұрмын…» немесе «Үзіліс» деп көрсетеді. Басқанда тыңдау басталады немесе үзіліске қойылады."]},
+    {ru:["Постоянное прослушивание","Если выключено — Диана ждёт имя «Диана» перед командой. Если включено — выполняет команды сразу, без имени."],
+     kz:["Тұрақты тыңдау","Өшірулі болса — Диана команданың алдында «Диана» атын күтеді. Қосулы болса — командаларды атынсыз, бірден орындайды."]},
+    {ru:["Плавающий микрофон","Кнопка поверх всех окон, которую можно перетащить в любое место экрана для быстрого включения и выключения."],
+     kz:["Қалқымалы микрофон","Барлық терезелердің үстінде тұратын батырма. Оны экранның кез келген жеріне жылжытып, тез қосып-өшіруге болады."]},
+    {ru:["Добавить приложение","Привязка любого установленного приложения к своей голосовой фразе: «Открой Ватсап», «Аш ТикТок»."],
+     kz:["Қолданба қосу","Орнатылған кез келген қолданбаны өз дауыстық фразаңызға байлайсыз: «Открой Ватсап», «Аш ТикТок»."]},
+    {ru:["Список команд","Встроенный справочник всех команд."],
+     kz:["Командалар тізімі","Барлық командалардың кіріктірілген анықтамалығы."]}
+   ]},
+   {id:"general",tab:{ru:"Общие настройки",kz:"Жалпы параметрлер"},shots:["screen_general"],items:[
+    {ru:["Время прослушивания команды (0–10 сек)","0 сек = интеллектуальный режим: команда срабатывает мгновенно, сразу после произнесения фразы."],
+     kz:["Команданы тыңдау уақыты (0–10 сек)","0 сек = ақылды режим: команда фраза айтылған бойда лезде орындалады."]},
+    {ru:["Чувствительность микрофона (1–10)","Дальность слышимости: 1–3 — для тихой речи вблизи, 4–7 — когда телефон в руке или на столе, 8–10 — чтобы Диана слышала вас с другого конца комнаты."],
+     kz:["Микрофон сезімталдығы (1–10)","Есту қашықтығы: 1–3 — жақыннан сыбырлап сөйлеуге, 4–7 — телефон қолда немесе үстелде тұрғанда, 8–10 — бөлменің арғы шетінен естуі үшін."]},
+    {ru:["Чувствительность распознавания Vosk (Нормальная / Высокая / Максимальная)","Программное усиление голоса. Режим «Максимальная» создан для прямых эфиров и шумных мест — поверх музыки и видео."],
+     kz:["Vosk тану сезімталдығы (Қалыпты / Жоғары / Максималды)","Дауысты бағдарламалық күшейту. «Максималды» режимі тікелей эфирлер мен шулы жерлерге — музыка мен бейненің үстінен тану үшін жасалған."]},
+    {ru:["Звуковой сигнал и вибрация","Выбор тона (мягкий тон, чёткий сигнал, короткий щелчок), громкость и короткая вибрация при отклике."],
+     kz:["Дыбыстық сигнал және діріл","Үнді таңдау (жұмсақ үн, анық сигнал, қысқа шертпе), дыбыс деңгейі және жауап кезіндегі қысқа діріл."]}
+   ]},
+   {id:"voice",tab:{ru:"Голос, язык и батарея",kz:"Дауыс, тіл және батарея"},shots:["screen_voice"],items:[
+    {ru:["Язык (Русский ru-RU / Қазақша kk-KZ)","Мгновенно меняет язык интерфейса, офлайн-модель распознавания и озвучку."],
+     kz:["Тіл (Русский ru-RU / Қазақша kk-KZ)","Интерфейс тілін, офлайн тану моделін және дыбыстауды бірден ауыстырады."]},
+    {ru:["Голосовые ответы Дианы и скорость голоса (0.70x – 1.50x)","Включение и выключение озвучки ответов, а также настройка темпа речи."],
+     kz:["Диананың дауыстық жауаптары және дауыс жылдамдығы (0.70x – 1.50x)","Жауаптарды дыбыстауды қосу/өшіру және сөйлеу қарқынын баптау."]},
+    {ru:["Автоматические сообщения о заряде","Голосовое оповещение при подключении зарядки и озвучка процентов с шагом 5%, 10%, 20% или 30%. Также работает команда «Сколько заряда?» / «Қуат қанша?»."],
+     kz:["Зарядтың автоматты хабарламалары","Зарядтау қосылғанда дауыспен хабарлайды және пайызды 5%, 10%, 20% немесе 30% қадаммен дыбыстайды. «Сколько заряда?» / «Қуат қанша?» командасы да жұмыс істейді."]},
+    {ru:["Фон главного экрана","Выбор своей картинки из галереи."],
+     kz:["Басты экран фоны","Галереядан өз суретіңізді таңдау."]}
+   ]},
+   {id:"tiktok",tab:{ru:"TikTok",kz:"TikTok"},shots:["screen_tiktok"],items:[
+    {ru:["Автобаттл","Диана сама нажимает «Принять» на входящих приглашениях в баттл. Если выключено — ждёт команду «Принять» / «Қабылдаймын» или «Отклонить» / «Ойнамаймын»."],
+     kz:["Автобаттл","Диана баттлға кіріс шақыруларында «Қабылдау» батырмасын өзі басады. Өшірулі болса — «Принять» / «Қабылдаймын» немесе «Отклонить» / «Ойнамаймын» командасын күтеді."]},
+    {ru:["Голосовые команды эфира","«Эфир» / «Тікелей эфир» — запуск; «Ойын» / «Матч» — запуск баттла; «Жалғыз» — одиночный эфир; «Микрофон» / «Дауыс» — микрофон; «Поверни камеру» — смена камеры; «Завершить эфир» / «Эфирді аяқтау» — завершение."],
+     kz:["Эфирдің дауыстық командалары","«Эфир» / «Тікелей эфир» — іске қосу; «Ойын» / «Матч» — баттлды бастау; «Жалғыз» — жеке эфир; «Микрофон» / «Дауыс» — микрофон; «Поверни камеру» — камераны ауыстыру; «Завершить эфир» / «Эфирді аяқтау» — эфирді аяқтау."]}
+   ]},
+   {id:"clicker",tab:{ru:"Автокликер",kz:"Автокликер"},shots:["screen_clicker"],items:[
+    {ru:["«Настройка нажатия» — голосовой автокликер","Создавайте отдельные наборы кнопок поверх любого приложения: кружки — это нажатия, стрелки — свайпы."],
+     kz:["«Басуды баптау» — дауыстық автокликер","Кез келген қолданбаның үстінде бөлек батырма жиынтықтарын жасаңыз: шеңберлер — басулар, көрсеткілер — сырғытулар."]},
+    {ru:["Параметры нажатий","Настройте скорость свайпа, длительность нажатия, задержку между действиями и количество повторов."],
+     kz:["Басу параметрлері","Сырғыту жылдамдығын, басу ұзақтығын, әрекеттер арасындағы кідірісті және қайталау санын баптаңыз."]}
+   ]}
+  ];
+
+  /* ---------- Команды ---------- */
+  var CMDS=[
+   {k:{ru:"Wi-Fi",kz:"Wi-Fi"},ru:["Включи Wi-Fi","Выключи Wi-Fi"],kz:["Wi-Fi қос","Wi-Fi өшір"]},
+   {k:{ru:"Bluetooth",kz:"Bluetooth"},ru:["Включи Bluetooth","Выключи Bluetooth"],kz:["Bluetooth қос","Bluetooth өшір"]},
+   {k:{ru:"Фонарик",kz:"Қол шам"},ru:["Включи фонарик","Выключи фонарик"],kz:["Қол шамды қос","Қол шамды өшір"]},
+   {k:{ru:"Домой",kz:"Басты бет"},ru:["Домой","Назад"],kz:["Басты бетке шық","Артқа"]},
+   {k:{ru:"Звонок по номеру",kz:"Нөмірге қоңырау шалу"},ru:["Позвони 8 701 123 45 67","Позвони маме"],kz:["8 701 123 45 67 нөміріне қоңырау шал","Анама қоңырау шал"]},
+   {k:{ru:"Поиск в Google",kz:"Google-да іздеу"},ru:["Найди в Google погоду","Загугли рецепт бешбармака"],kz:["Google-да ауа райын тап","Бешбармақ рецептін Google-да іздеу"]},
+   {k:{ru:"Время и дата",kz:"Уақыт және күн"},ru:["Который час?","Какое сегодня число?"],kz:["Сағат неше?","Бүгін қай күн?"]},
+   {k:{ru:"Заряд батареи",kz:"Батарея заряды"},ru:["Сколько заряда?","Заряд батареи"],kz:["Қуат қанша?","Батарея заряды қанша?"]}
+  ];
+
+  /* ---------- FAQ ---------- */
+  var FAQ=[
+   {ru:["Нужен ли интернет для работы Дианы?","Нет. Распознавание речи (Vosk) работает офлайн прямо на устройстве, поэтому команды срабатывают без интернета, а ваши данные никуда не отправляются."],
+    kz:["Диананың жұмыс істеуі үшін интернет керек пе?","Жоқ. Сөйлеуді тану (Vosk) құрылғының өзінде офлайн жұмыс істейді, сондықтан командалар интернетсіз орындалады, деректеріңіз ешқайда жіберілмейді."]},
+   {ru:["Почему Samsung блокирует установку APK?","В One UI 6 и новее включена функция «Автоблокировка». Отключите её (Шаг 2), а при необходимости временно отключите и Play Защиту (Шаг 3)."],
+    kz:["Samsung неге APK орнатуды бұғаттайды?","One UI 6 және одан жаңа нұсқаларда «Автобұғаттау» функциясы қосулы тұрады. Оны өшіріңіз (2-қадам), қажет болса Play қорғанысын да уақытша өшіріңіз (3-қадам)."]},
+   {ru:["Диана плохо меня слышит. Что делать?","Увеличьте «Чувствительность микрофона» и выберите режим Vosk «Высокая» или «Максимальная» в общих настройках. Для шумных мест и эфиров подойдёт «Максимальная»."],
+    kz:["Диана мені жақсы естімейді. Не істеу керек?","Жалпы параметрлерде «Микрофон сезімталдығын» арттырыңыз және Vosk режимін «Жоғары» немесе «Максималды» етіп таңдаңыз. Шулы жерлер мен эфирлерге «Максималды» сәйкес келеді."]},
+   {ru:["Зачем нужна служба в «Специальных возможностях»?","Она нужна, чтобы Диана могла выполнять голосовые нажатия и свайпы на экране — например, в TikTok и автокликере."],
+    kz:["«Арнайы мүмкіндіктердегі» қызмет не үшін керек?","Ол Диана экранда дауыспен басу мен сырғытуды, мысалы TikTok-та және автокликерде орындауы үшін қажет."]},
+   {ru:["Как переключить язык приложения?","В настройках выберите «Русский» или «Қазақша» — сменятся интерфейс, офлайн-модель распознавания и озвучка."],
+    kz:["Қолданба тілін қалай ауыстыруға болады?","Параметрлерде «Русский» немесе «Қазақша» таңдаңыз — интерфейс, офлайн тану моделі және дыбыстау ауысады."]}
+  ];
+
+  /* ---------- Утилиты ---------- */
+  var lang="ru";
+  function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+  function tr(e,pair){e.setAttribute("data-ru",pair.ru);e.setAttribute("data-kz",pair.kz);e.textContent=pair[lang]}
+  var phSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>';
+  function shot(path,cls){
+    var s=el("div","shot "+(cls||""));
+    var img=new Image();img.alt="";img.loading="lazy";img.src=path;
+    img.onerror=function(){s.classList.add("missing")};
+    s.appendChild(img);
+    var ph=el("div","ph",phSvg);
+    var t=el("span");t.setAttribute("data-i18n","shot_here");t.textContent=T[lang].shot_here;
+    ph.appendChild(t);ph.appendChild(el("code",null,path));
+    s.appendChild(ph);return s;
+  }
+
+  /* Шаги */
+  var stepsBox=document.getElementById("steps");
+  STEPS.forEach(function(s,i){
+    var c=el("div","step glass"+(i===4?" wide":""));
+    var top=el("div","top");
+    top.appendChild(el("div","num",String(i+1)));
+    var h=el("h3");tr(h,{ru:s.ru[0],kz:s.kz[0]});top.appendChild(h);
+    c.appendChild(top);
+    var p=el("p");tr(p,{ru:s.ru[1],kz:s.kz[1]});c.appendChild(p);
+    if(i<4)c.appendChild(shot("img/samsung_"+(i+1)+".jpg"));
+    stepsBox.appendChild(c);
+  });
+  /* Инструкция: вкладки и панели */
+  var tabs=document.getElementById("tabs"),panels=document.getElementById("panels");
+  GUIDE.forEach(function(g,i){
+    var b=el("button","tab"+(i===0?" on":""));b.type="button";b.setAttribute("role","tab");b.dataset.id=g.id;tr(b,g.tab);tabs.appendChild(b);
+    var p=el("div","panel"+(i===0?" on":""));p.id="p_"+g.id;
+    var items=el("div","items");
+    g.items.forEach(function(it){
+      var d=el("div","item glass");
+      var h=el("h4");tr(h,{ru:it.ru[0],kz:it.kz[0]});
+      var pp=el("p");tr(pp,{ru:it.ru[1],kz:it.kz[1]});
+      d.appendChild(h);d.appendChild(pp);items.appendChild(d);
+    });
+    var ph=el("div","phones");
+    g.shots.forEach(function(n){ph.appendChild(shot("img/"+n+".jpg","phone"))});
+    p.appendChild(items);p.appendChild(ph);panels.appendChild(p);
+  });
+  tabs.addEventListener("click",function(e){
+    var b=e.target.closest(".tab");if(!b)return;
+    [].forEach.call(tabs.children,function(x){x.classList.toggle("on",x===b)});
+    [].forEach.call(panels.children,function(x){x.classList.toggle("on",x.id==="p_"+b.dataset.id)});
+  });
+
+  /* Команды */
+  var cm=document.getElementById("cmds");
+  CMDS.forEach(function(c){
+    var d=el("div","cmd glass");
+    var k=el("small");tr(k,c.k);d.appendChild(k);
+    c.ru.forEach(function(r,i){
+      var q=el("q",null,'<span class="l">RU</span>'+r);
+      d.appendChild(q);
+    });
+    c.kz.forEach(function(r){
+      var q=el("q",null,'<span class="l">KZ</span>'+r);
+      d.appendChild(q);
+    });
+    cm.appendChild(d);
+  });
+
+  /* FAQ */
+  var fl=document.getElementById("faqlist");
+  FAQ.forEach(function(f){
+    var d=el("details","glass");
+    var s=el("summary");tr(s,{ru:f.ru[0],kz:f.kz[0]});
+    var p=el("p");tr(p,{ru:f.ru[1],kz:f.kz[1]});
+    d.appendChild(s);d.appendChild(p);fl.appendChild(d);
+  });
+
+  /* Ссылки скачивания */
+  [].forEach.call(document.querySelectorAll("a.dl"),function(a){a.href=APK;a.setAttribute("rel","noopener")});
+
+  /* ---------- Переключение языка ---------- */
+  function setLang(l){
+    lang=l;
+    document.documentElement.lang=l==="kz"?"kk":"ru";
+    document.title=T[l].title;
+    [].forEach.call(document.querySelectorAll("[data-i18n]"),function(e){
+      var v=T[l][e.getAttribute("data-i18n")];if(v==null)return;
+      // кнопки со значком: обновляем только текстовый элемент
+      var span=e.querySelector(":scope > span");
+      if(e.classList.contains("dl")&&span&&!span.hasAttribute("data-i18n")){span.textContent=v}else{e.textContent=v}
+    });
+    [].forEach.call(document.querySelectorAll("[data-i18n-html]"),function(e){e.innerHTML=T[l][e.getAttribute("data-i18n-html")]});
+    [].forEach.call(document.querySelectorAll("[data-ru]"),function(e){e.textContent=e.getAttribute("data-"+l)});
+    [].forEach.call(document.querySelectorAll("img[data-alt-ru]"),function(i){i.alt=i.getAttribute("data-alt-"+l)});
+    [].forEach.call(document.querySelectorAll(".lang button"),function(b){b.classList.toggle("on",b.dataset.lang===l)});
+    try{localStorage.setItem("diana_lang",l)}catch(e){}
+  }
+  [].forEach.call(document.querySelectorAll(".lang button"),function(b){
+    b.addEventListener("click",function(){setLang(b.dataset.lang)});
+  });
+
+  /* Копирование номера */
+  var cb=document.getElementById("copyNum"),cl=cb.querySelector("span"),ct;
+  cb.addEventListener("click",function(){
+    var num="+77757784379";
+    function ok(){
+      cl.textContent=lang==="kz"?"Көшірілді! ✓":"Скопировано! ✓";
+      cb.classList.add("done");
+      clearTimeout(ct);
+      ct=setTimeout(function(){cl.textContent=cl.getAttribute("data-"+lang);cb.classList.remove("done")},2000);
+    }
+    function fallback(){
+      var t=document.createElement("textarea");t.value=num;t.setAttribute("readonly","");
+      t.style.cssText="position:fixed;opacity:0;top:0;left:0";
+      document.body.appendChild(t);t.select();
+      try{document.execCommand("copy")}catch(e){}
+      document.body.removeChild(t);ok();
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(num).then(ok,fallback)}else{fallback()}
+  });
+
+  /* Мобильное меню */
+  var menu=document.getElementById("menu");
+  document.getElementById("burger").addEventListener("click",function(){menu.classList.toggle("open")});
+  menu.addEventListener("click",function(e){if(e.target.tagName==="A")menu.classList.remove("open")});
+
+  /* Подсветка активного пункта меню */
+  var links=[].slice.call(menu.querySelectorAll("a"));
+  var map={};links.forEach(function(a){map[a.getAttribute("href").slice(1)]=a});
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        if(en.isIntersecting&&map[en.target.id]){
+          links.forEach(function(a){a.classList.remove("active")});
+          map[en.target.id].classList.add("active");
+        }
+      });
+    },{rootMargin:"-40% 0px -55% 0px"});
+    ["home","features","guide","install","activation","faq"].forEach(function(id){var s=document.getElementById(id);if(s)io.observe(s)});
+  }
+
+  document.getElementById("year").textContent=new Date().getFullYear();
+
+  /* Начальный язык: сохранённый, иначе по языку браузера */
+  var init="ru";
+  try{init=localStorage.getItem("diana_lang")||""}catch(e){}
+  if(!init){init=/^kk/i.test(navigator.language||"")?"kz":"ru"}
+  setLang(init);
+})();
+</script>
+</body>
+</html>
